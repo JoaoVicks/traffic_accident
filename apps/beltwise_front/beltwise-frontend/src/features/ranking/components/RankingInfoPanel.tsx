@@ -24,7 +24,7 @@ export function RankingInfoPanel({
         className,
       )}
     >
-      <p className="type-caption-legacy-10-regular leading-[1.35] text-(--white-500)">
+      <p className=" leading-[1.35] text-(--white-500)">
         {description}
       </p>
     </div>

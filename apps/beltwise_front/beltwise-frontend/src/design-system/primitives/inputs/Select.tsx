@@ -40,23 +40,26 @@ export function RankingSelect({
 }: RankingSelectProps) {
   const styles = CONTEXT_STYLES[context];
   const isExpanded = ariaExpanded ?? context === 'open';
+  const isRotated = isExpanded === true || isExpanded === 'true';
 
   return (
     <button
       type={type}
       aria-haspopup="listbox"
       aria-expanded={isExpanded}
-      className={`inline-flex h-[28px] shrink-0 cursor-pointer items-center overflow-clip rounded-(--radius-20) border border-solid border-(--black-400) bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-200) disabled:cursor-not-allowed ${styles.outer} ${className}`.trim()}
+      className={`inline-flex px-4 shrink-0 cursor-pointer items-center overflow-clip rounded-(--radius-20) border border-solid border-(--black-400) bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-200) disabled:cursor-not-allowed ${styles.outer} ${className}`.trim()}
       {...props}
     >
       <span
         className={`flex shrink-0 items-center py-0.5 ${styles.innerGap}`}
       >
-        <span className="font-[var(--font-sans)] text-[length:var(--font-size-12)] font-(--font-weight-regular) leading-(--line-height-auto) tracking-(--letter-spacing-0) whitespace-nowrap text-(--black-300)">
+        <span className="font-[var(--font-sans)] text-[15.5px] font-(--font-weight-regular) leading-(--line-height-auto) tracking-(--letter-spacing-0) whitespace-nowrap text-(--white-250)">
           {label}
         </span>
         <span
-          className="relative h-[5px] w-[12px] shrink-0 text-(--primary-200)"
+          className={`relative h-[5px] w-[12px] shrink-0 text-(--primary-200) transition-transform duration-150 ${
+            isRotated ? 'rotate-180' : ''
+          }`.trim()}
           aria-hidden="true"
         >
           <span className="absolute inset-[-15%_-6.25%]">

@@ -27,7 +27,7 @@ export function RankingInfoControl({
       type={type}
       aria-label={ariaLabel}
       aria-expanded={ariaExpanded ?? isInfoShown}
-      className={`relative size-[15px] shrink-0 cursor-pointer rounded-(--radius-3) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-200) disabled:cursor-not-allowed ${
+      className={`relative size-[20px] shrink-0 cursor-pointer rounded-(--radius-3) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-200) disabled:cursor-not-allowed ${
         isInfoShown
           ? 'bg-(--primary-200) text-(--observed-color-383838)'
           : 'bg-(--observed-color-383838) text-(--primary-200)'
