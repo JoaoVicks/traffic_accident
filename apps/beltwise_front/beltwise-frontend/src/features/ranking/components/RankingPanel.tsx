@@ -65,7 +65,7 @@ export function RankingPanel({
       aria-label="Ranking de sinistros"
       data-slot="ranking-panel"
       className={cn(
-        'flex min-h-(--size-panel-ranking-height) w-(--size-panel-ranking-width) shrink-0 flex-col items-start rounded-(--radius-12) bg-(--black-450) px-[16px] pt-[18px] pb-[14px] shadow-(--shadow-tools)',
+        'flex min-h-(--size-panel-ranking-height) w-[437px] shrink-0 flex-col items-start rounded-(--radius-12) bg-(--black-450) px-[16px] pt-[18px] pb-[14px] shadow-(--shadow-tools)',
         className,
       )}
     >
@@ -79,7 +79,7 @@ export function RankingPanel({
       </div>
 
       {/* Metric Selector, Info Trigger & Filter Icon Row */}
-      <div className="mt-[15px] flex w-full shrink-0 items-center justify-between">
+      <div className="mt-[24px] flex w-full shrink-0 items-center justify-between">
         <div className="flex items-center gap-[6px]">
           <RankingMetricSelector
             options={metricOptions}
@@ -106,11 +106,11 @@ export function RankingPanel({
       {/* Section Divider (1:2210 / 1:2368) */}
       <div
         aria-hidden="true"
-        className="mx-auto mt-[8px] h-px w-[304px] shrink-0 bg-(--black-420)"
+        className="mx-auto mt-[18px] h-px w-full shrink-0 bg-(--black-420)"
       />
 
       {/* Podium & Ranked List (1:2211 / 1:2369) */}
-      <div className="mx-auto mt-[14px] flex w-[310px] flex-col items-center gap-[12px]">
+      <div className="mx-auto mt-[14px] flex w-full flex-col items-center gap-[12px]">
         <RankingPodium entries={entries} />
 
         <RankingList
