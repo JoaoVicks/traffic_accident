@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react';
-import { Outlet } from 'react-router';
+import type { ReactNode } from "react";
+import { Outlet } from "react-router";
 import {
   MapControlCluster,
-  MapViewportPlaceholder,
   WorkspaceSidebarNav,
-} from '@/features/map';
+} from "@/features/map";
+import { MapView } from "@/features/map/components/MapView";
 
 export interface MapWorkspaceLayoutProps {
   children?: ReactNode;
@@ -22,7 +22,9 @@ export function MapWorkspaceLayout({ children }: MapWorkspaceLayoutProps) {
       className="relative h-screen w-screen min-w-[1024px] overflow-hidden bg-(--background-canvas) text-(--text-primary)"
     >
       {/* Persistent Map Workspace Layer (x: 0, y: 0, full viewport) */}
-      <MapViewportPlaceholder />
+    
+        <MapView />
+     
 
       {/* Portal target for feature-owned map overlays (e.g., IncidentMapCard) */}
       <div
@@ -54,4 +56,3 @@ export function MapWorkspaceLayout({ children }: MapWorkspaceLayoutProps) {
     </div>
   );
 }
-
