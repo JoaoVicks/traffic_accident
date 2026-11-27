@@ -1,7 +1,7 @@
 package com.example.beltwise_api.accident.services;
 
 import com.example.beltwise_api.analytics.dtos.dashboard.AnalyticFilterDTO;
-import com.example.beltwise_api.accident.dtos.AccidentMapPointResponseDTO;
+import com.example.beltwise_api.map.dtos.MapPointResponseDTO;
 import com.example.beltwise_api.accident.models.Accident;
 import com.example.beltwise_api.accident.repositories.AccidentRepository;
 import org.springframework.stereotype.Service;
@@ -32,30 +32,6 @@ public class AccidentService {
             throw new RuntimeException("Accident not found");
         }
 
-    }
-
-    public List<AccidentMapPointResponseDTO> getMapPoints(AnalyticFilterDTO filter)
-    {
-
-        LocalTime startTime = filter.startTime() != null
-                ? filter.startTime()
-                : LocalTime.MIN;
-
-        LocalTime endTime = filter.endTime() != null
-                ? filter.endTime()
-                : LocalTime.MAX;
-
-
-       return this.accidentRepository.findMapPoints(
-               filter.startDate(),
-               filter.endDate(),
-               filter.vehicleType(),
-               filter.accidentClassification(),
-               startTime,
-               endTime,
-               filter.startTime() != null,
-               filter.endTime() != null
-       );
     }
 
 

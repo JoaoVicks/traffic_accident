@@ -75,10 +75,10 @@ export interface ExploreAnalyticsPageProps {
 export function ExploreAnalyticsPage({
   context: controlledContext,
   summaryData,
-  weatherData = SAMPLE_WEATHER_DISTRIBUTION,
-  severityDataByMetric = SAMPLE_SEVERITY_DISTRIBUTION_BY_METRIC,
-  vehicleData = SAMPLE_VEHICLE_DISTRIBUTION,
-  timeDataByMetric = SAMPLE_TIME_DISTRIBUTION_BY_METRIC,
+  weatherData,
+  severityDataByMetric,
+  vehicleData,
+  timeDataByMetric,
   roadConfigurationData = SAMPLE_ROAD_CONFIGURATION_DISTRIBUTION,
   defaultChartsExpanded = true,
 }: ExploreAnalyticsPageProps) {
@@ -131,20 +131,18 @@ export function ExploreAnalyticsPage({
           data-slot="analytics-chart-stack"
           className="flex w-full flex-col items-start gap-[10px]"
         >
-          <WeatherDistributionChart data={weatherData} />
+          <WeatherDistributionChart  />
 
           <SeverityDistributionChart
             metric={severityMetric}
             onMetricChange={setSeverityMetric}
-            data={severityDataByMetric[severityMetric]}
           />
 
-          <VehicleDistributionChart data={vehicleData} />
+          <VehicleDistributionChart  />
 
           <HourlyDistributionChart
             metric={hourlyMetric}
             onMetricChange={setHourlyMetric}
-            data={timeDataByMetric[hourlyMetric]}
           />
 
           {showRoadConfigurationChart ? (

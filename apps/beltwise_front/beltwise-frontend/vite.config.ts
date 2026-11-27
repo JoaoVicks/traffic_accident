@@ -13,7 +13,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/analytics': {
+      '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
       },

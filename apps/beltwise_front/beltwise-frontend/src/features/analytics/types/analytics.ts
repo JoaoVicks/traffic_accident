@@ -1,54 +1,7 @@
-/** Geographic scope supported by `AnalyticFilterDTO`. */
-export type AnalyticsSearchType = 'STATES' | 'CITIES' | 'ROADS';
-
-/** Metric toggle supported by `/analytics/severity-distribution/{type}` and `/analytics/time-distribution/{type}`. */
-export type AnalyticsMetricType = 'ACCIDENT' | 'VICTIM';
+export * from './dtos';
 
 /** Frontend tab metric used by `AnalyticsTabs` in the design system. */
 export type AnalyticsTabValue = 'accidents' | 'victims';
-
-/** Query parameters accepted by `AnalyticsController` (`AnalyticFilterDTO`). */
-export interface AnalyticFilterParams {
-  startDate?: string;
-  endDate?: string;
-  startTime?: string;
-  endTime?: string;
-  vehicleType?: string;
-  accidentClassification?: string;
-  searchType?: AnalyticsSearchType;
-  searchId?: string;
-}
-
-/** Response DTO from `GET /analytics/summary`. */
-export interface AccidentSummaryDTO {
-  totalAccident: number;
-  totalVictims: number;
-}
-
-/** Response DTO item from `GET /analytics/severity-distribution/{type}`. */
-export interface SeverityDistributionDTO {
-  severity: string;
-  count: number;
-}
-
-/** Response DTO item from `GET /analytics/vehicle-distribution`. */
-export interface VehicleDistributionDTO {
-  vehicleType: string;
-  count: number;
-}
-
-/** Response DTO item from `GET /analytics/weather-distribution`. */
-export interface WeatherDistributionDTO {
-  weatherCondition: string;
-  count: number;
-}
-
-/** Response DTO item from `GET /analytics/time-distribution/{type}`. */
-export interface TimeDistributionDTO {
-  /** ISO `LocalTime` string from Spring/Jackson (e.g. `"14:00:00"`), or numeric tuple fallback. */
-  time: string | readonly [number, number, number?];
-  count: number;
-}
 
 /** Normalized weather datum rendered by `WeatherDistributionChart`. */
 export type WeatherCategoryKey =
@@ -104,12 +57,6 @@ export interface HourlyChartDatum {
   count: number;
 }
 
-/** Input DTO item for `RoadConfigurationChart` (`Analytics/Card/RoadConfiguration` `23:856`). */
-export interface RoadConfigurationDTO {
-  roadConfiguration: string;
-  count: number;
-}
-
 /** Normalized road configuration category key (`Charts/RoadConfigurationDistribution` `23:226`). */
 export type RoadConfigurationCategoryKey = 'unica' | 'dupla' | 'multipla';
 
@@ -135,5 +82,3 @@ export interface AnalyticsContextSummaryData {
   totalVictims: number;
   totalAccidents: number;
 }
-
-
