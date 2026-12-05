@@ -9,7 +9,7 @@ import type {
  * `Search/SearchPattern/RoadOptionsExpanded` `25:390`).
  * Kept separate from UI components per Phase 2 architectural constraints.
  */
-export const DEFAULT_SEARCH_QUERY = 'São';
+
 
 export const SEARCH_REFERENCE_CATALOG: SearchGroupedCatalog = {
   states: [

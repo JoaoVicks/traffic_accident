@@ -134,6 +134,7 @@ export function ExploreAnalyticsPage({
           <WeatherDistributionChart  />
 
           <SeverityDistributionChart
+          
             metric={severityMetric}
             onMetricChange={setSeverityMetric}
           />

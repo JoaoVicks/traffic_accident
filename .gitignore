@@ -81,3 +81,7 @@ apps/ETL_FILES/**/*.csv
 
 # qualquer pbf dentro do ETL
 apps/ETL_FILES/**/*.pbf
+
+
+docs
+/docs

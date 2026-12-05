@@ -6,8 +6,10 @@ import {
   RoadRouteIcon,
 } from "@/design-system/primitives";
 import type {
+  RoadCitiesEntry,
   SearchGroupedCatalog,
   SearchMunicipalityOption,
+  SearchQueryStatus,
   SearchRoadOption,
   SearchRoadStretchOption,
   SearchSelectedItem,
@@ -17,6 +19,14 @@ import type {
 export interface SearchResultsPopoverProps {
   /** Grouped catalog of states, municipalities, and roads to display. */
   catalog: SearchGroupedCatalog;
+  /** Current search request lifecycle status. */
+  status?: SearchQueryStatus;
+  /** Error message when `status === 'error'`. */
+  error?: string | null;
+  /** Optional retry callback when `status === 'error'`. */
+  onRetry?: () => void;
+  /** On-demand road-city stretch states keyed by road ID. */
+  roadCitiesById?: Readonly<Record<string, RoadCitiesEntry>>;
   /** IDs of roads whose stretch sub-options are currently expanded. */
   expandedRoadIds: ReadonlySet<string>;
   /** Toggles a road item between collapsed (`25:234`) and expanded (`25:390`) states. */
@@ -34,6 +44,10 @@ const RESULT_ROW_BASE_CLASS =
  */
 export function SearchResultsPopover({
   catalog,
+  status = "success",
+  error = null,
+  onRetry,
+  roadCitiesById,
   expandedRoadIds,
   onToggleRoadExpanded,
   onSelectResult,
@@ -63,10 +77,12 @@ export function SearchResultsPopover({
 
   const handleWholeRoadClick = (road: SearchRoadOption) => {
     onSelectResult({
-      id: `${road.id}-whole`,
+      id: road.id,
       category: "road-whole",
       queryText: road.title,
-      displayLabel: `${road.title} ${road.codeLabel}`,
+      displayLabel: road.codeLabel
+        ? `${road.title} ${road.codeLabel}`
+        : road.title,
     });
   };
 
@@ -74,13 +90,76 @@ export function SearchResultsPopover({
     road: SearchRoadOption,
     stretch: SearchRoadStretchOption,
   ) => {
+    const cityId = stretch.cityId ?? stretch.id;
+    const roadId = stretch.roadId ?? road.id;
+    const queryText = stretch.roadCodeLabel
+      ? `${stretch.municipalityLabel} ${stretch.roadCodeLabel}`
+      : stretch.municipalityLabel;
+    const displayLabel = stretch.stateLabel
+      ? `${stretch.stateLabel} > ${stretch.municipalityLabel} (${road.title})`
+      : `${stretch.municipalityLabel} (${road.title})`;
+
     onSelectResult({
-      id: stretch.id,
+      id: cityId,
+      roadId,
+      cityId,
       category: "road-stretch",
-      queryText: `${stretch.municipalityLabel} ${stretch.roadCodeLabel}`,
-      displayLabel: `${stretch.stateLabel} > ${stretch.municipalityLabel} (${road.title})`,
+      queryText,
+      displayLabel,
     });
   };
+
+  if (status === "idle") {
+    return (
+      <div
+        role="status"
+        data-slot="search-results-idle"
+        className="flex w-[415px] items-center justify-center py-4 text-center"
+      >
+        <p className="type-body-compact-light text-(--black-300)">
+          Digite para buscar estados, municípios ou rodovias.
+        </p>
+      </div>
+    );
+  }
+
+  if (status === "loading") {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        data-slot="search-results-loading"
+        className="flex w-[415px] items-center justify-center py-4 text-center"
+      >
+        <p className="type-body-compact-light text-(--black-300)">
+          Buscando resultados...
+        </p>
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <div
+        role="alert"
+        data-slot="search-results-error"
+        className="flex w-[415px] flex-col items-center justify-center gap-2 py-4 text-center"
+      >
+        <p className="type-body-compact-light text-(--text-gray-navigation)">
+          {error ?? "Não foi possível carregar os resultados da busca."}
+        </p>
+        {onRetry ? (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="cursor-pointer rounded-(--radius-4) bg-(--black-420) px-3 py-1 text-[13px] text-(--white-250) transition-colors hover:bg-(--black-400) focus-visible:outline-2 focus-visible:outline-(--primary-200)"
+          >
+            tentar novamente
+          </button>
+        ) : null}
+      </div>
+    );
+  }
 
   if (!hasAnyResults) {
     return (
@@ -222,6 +301,12 @@ export function SearchResultsPopover({
           <div className="flex w-[415px] shrink-0 flex-col items-end justify-center">
             {catalog.roads.map((road) => {
               const isExpanded = expandedRoadIds.has(road.id);
+              const roadCitiesEntry = roadCitiesById?.[road.id];
+              const stretches = roadCitiesEntry?.stretches ?? road.stretches;
+              const stretchSummaryLabel =
+                roadCitiesEntry?.status === "loaded"
+                  ? `${stretches.length} ${stretches.length === 1 ? "trecho" : "trechos"}`
+                  : road.stretchSummaryLabel;
 
               return (
                 <div
@@ -242,14 +327,16 @@ export function SearchResultsPopover({
                       <span className="font-[var(--font-sans)] text-[16px] font-(--font-weight-regular) leading-(--line-height-auto) text-(--white-250)">
                         {road.title}
                       </span>
-                      <span className="font-[var(--font-sans)] text-[14px] font-(--font-weight-light) leading-(--line-height-auto) text-(--observed-color-d6d6cb)">
-                        {road.codeLabel}
-                      </span>
+                      {road.codeLabel ? (
+                        <span className="font-[var(--font-sans)] text-[14px] font-(--font-weight-light) leading-(--line-height-auto) text-(--observed-color-d6d6cb)">
+                          {road.codeLabel}
+                        </span>
+                      ) : null}
                     </span>
 
                     <span className="flex  items-center  gap-[14px]">
                       <span className="font-[var(--font-sans)] text-[14px] font-(--font-weight-light) leading-(--line-height-auto) whitespace-nowrap text-(--text-gray-navigation)">
-                        {road.stretchSummaryLabel}
+                        {stretchSummaryLabel}
                       </span>
                       <span
                         aria-hidden="true"
@@ -305,60 +392,88 @@ export function SearchResultsPopover({
                       </div>
 
                       {/* Individual Municipality Road Stretches (1:425, 1:440, 1:455) */}
-                      {road.stretches.map((stretch) => (
-                        <button
-                          key={stretch.id}
-                          type="button"
-                          onClick={() => handleRoadStretchClick(road, stretch)}
-                          className={`${RESULT_ROW_BASE_CLASS} flex-col items-start gap-[6px] px-2.5 py-2.5`}
+                      {roadCitiesEntry?.status === "loading" ? (
+                        <div
+                          role="status"
+                          className="w-full px-2.5 py-2 text-[13px] text-(--black-300)"
                         >
-                          <span className="text-[14px] whitespace-nowrap text-(--black-300)">
-                            {stretch.stateLabel}
-                          </span>
+                          Carregando trechos...
+                        </div>
+                      ) : roadCitiesEntry?.status === "error" ? (
+                        <div
+                          role="alert"
+                          className="w-full px-2.5 py-2 text-[13px] text-(--text-gray-navigation)"
+                        >
+                          {roadCitiesEntry.error ?? "Erro ao carregar trechos."}
+                        </div>
+                      ) : roadCitiesEntry?.status === "loaded" &&
+                        stretches.length === 0 ? (
+                        <div
+                          role="status"
+                          className="w-full px-2.5 py-2 text-[13px] text-(--black-300)"
+                        >
+                          Nenhum trecho encontrado para esta rodovia.
+                        </div>
+                      ) : (
+                        stretches.map((stretch) => (
+                          <button
+                            key={stretch.id}
+                            type="button"
+                            onClick={() => handleRoadStretchClick(road, stretch)}
+                            className={`${RESULT_ROW_BASE_CLASS} flex-col items-start gap-[6px] px-2.5 py-2.5`}
+                          >
+                            {stretch.stateLabel ? (
+                              <span className="text-[14px] whitespace-nowrap text-(--black-300)">
+                                {stretch.stateLabel}
+                              </span>
+                            ) : null}
 
-                          <span className="flex w-full items-center justify-between">
-                            <span className="flex shrink-0 items-center gap-[2px]">
-                              <span
-                                aria-hidden="true"
-                                className="flex h-[8px] w-[5.598px] shrink-0 items-center justify-center text-(--text-gray-navigation)"
-                              >
-                                <span className="flex-none rotate-90">
-                                  <span className="relative block w-[16px]">
+                            <span className="flex w-full items-center justify-between">
+                              <span className="flex shrink-0 items-center gap-[2px]">
+                                <span
+                                  aria-hidden="true"
+                                  className="flex h-[8px] w-[5.598px] shrink-0 items-center justify-center text-(--text-gray-navigation)"
+                                >
+                                  <span className="flex-none rotate-90">
+                                    <span className="relative block w-[16px]">
+                                      <span className="absolute">
+                                        <RoadRouteIcon className="w-[16px]" />
+                                      </span>
+                                    </span>
+                                  </span>
+                                </span>
+
+                                <span className="flex shrink-0 items-center gap-[2px] whitespace-nowrap">
+                                  <span className="font-[var(--font-sans)] text-[16px] font-(--font-weight-regular) leading-(--line-height-auto) text-(--white-250)">
+                                    {stretch.municipalityLabel}
+                                  </span>
+                                  {stretch.roadCodeLabel ? (
+                                    <span className="font-[var(--font-sans)] text-[14px] font-(--font-weight-light) leading-(--line-height-auto) text-(--observed-color-d6d6cb)">
+                                      {stretch.roadCodeLabel}
+                                    </span>
+                                  ) : null}
+                                </span>
+                              </span>
+
+                              <span className="flex shrink-0 items-center justify-center gap-[6px]">
+                                <span className="font-[var(--font-sans)] text-[14px] font-(--font-weight-light)  whitespace-nowrap text-(--text-gray-navigation) tabular-nums">
+                                  {stretch.accidentCount}
+                                </span>
+                                <span
+                                  aria-hidden="true"
+                                  className="relative size-[18px] shrink-0 overflow-clip text-(--text-gray-navigation)"
+                                >
+                                  <span className="absolute">
                                     <span className="absolute">
-                                      <RoadRouteIcon  className="w-[16px]"/>
+                                      <AccidentBurstIcon className="w-[16px]" />
                                     </span>
                                   </span>
                                 </span>
                               </span>
-
-                              <span className="flex shrink-0 items-center gap-[2px] whitespace-nowrap">
-                                <span className="font-[var(--font-sans)] text-[16px] font-(--font-weight-regular) leading-(--line-height-auto) text-(--white-250)">
-                                  {stretch.municipalityLabel}
-                                </span>
-                                <span className="font-[var(--font-sans)] text-[14px] font-(--font-weight-light) leading-(--line-height-auto) text-(--observed-color-d6d6cb)">
-                                  {stretch.roadCodeLabel}
-                                </span>
-                              </span>
                             </span>
-
-                            <span className="flex shrink-0 items-center justify-center gap-[6px]">
-                              <span className="font-[var(--font-sans)] text-[14px] font-(--font-weight-light)  whitespace-nowrap text-(--text-gray-navigation) tabular-nums">
-                                {stretch.accidentCount}
-                              </span>
-                              <span
-                                aria-hidden="true"
-                                className="relative size-[18px] shrink-0 overflow-clip text-(--text-gray-navigation)"
-                              >
-                                <span className="absolute">
-                                  <span className="absolute">
-                                    <AccidentBurstIcon className="w-[16px]" />
-                                  </span>
-                                </span>
-                              </span>
-                            </span>
-                          </span>
-                        </button>
-                      ))}
+                          </button>
+                        ))
+                      )}
                       </div>
                     </div>
                   </div>

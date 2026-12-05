@@ -1,6 +1,12 @@
 import type { VehicleChoiceOption } from '@/design-system/primitives';
 
+export * from './dtos';
+
 export type ActiveSearchPopover = 'search' | 'filter' | null;
+
+export type SearchQueryStatus = 'idle' | 'loading' | 'success' | 'error';
+
+export type RoadCitiesStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
 export interface SearchStateOption {
   id: string;
@@ -18,7 +24,9 @@ export interface SearchMunicipalityOption {
 
 export interface SearchRoadStretchOption {
   id: string;
-  stateLabel: string;
+  roadId?: string;
+  cityId?: string;
+  stateLabel?: string;
   municipalityLabel: string;
   roadCodeLabel: string;
   accidentCount: string;
@@ -42,6 +50,12 @@ export interface SearchGroupedCatalog {
   roads: readonly SearchRoadOption[];
 }
 
+export interface RoadCitiesEntry {
+  status: RoadCitiesStatus;
+  stretches: readonly SearchRoadStretchOption[];
+  error: string | null;
+}
+
 export type SearchSelectionCategory =
   | 'state'
   | 'municipality'
@@ -50,6 +64,8 @@ export type SearchSelectionCategory =
 
 export interface SearchSelectedItem {
   id: string;
+  roadId?: string;
+  cityId?: string;
   category: SearchSelectionCategory;
   queryText: string;
   displayLabel: string;
@@ -65,4 +81,3 @@ export interface WorkspaceFilterState {
   selectedVehicles: readonly VehicleChoiceOption[];
   severityIndex: number;
 }
-

@@ -1,95 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   SearchFilterControl,
   TextField,
   type SearchFilterContext,
   type VehicleChoiceOption,
 } from '@/design-system/primitives';
-import {
-  DEFAULT_SEARCH_QUERY,
-  DEFAULT_WORKSPACE_FILTER_STATE,
-  SEARCH_REFERENCE_CATALOG,
-} from '../data/searchReferenceData';
+import { DEFAULT_WORKSPACE_FILTER_STATE } from '../data/searchReferenceData';
+import { useGlobalSearch } from '../hooks';
 import type {
   ActiveSearchPopover,
   FilterTimeMode,
-  SearchGroupedCatalog,
   SearchSelectedItem,
   WorkspaceFilterState,
 } from '../types/search';
 import { FilterPopoverPanel } from './FilterPopoverPanel';
 import { SearchResultsPopover } from './SearchResultsPopover';
 
-function normalizeSearchToken(value: string): string {
-  return value
-    .trim()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/´/g, '')
-    .toLowerCase();
-}
-
-function filterSearchCatalog(
-  catalog: SearchGroupedCatalog,
-  rawQuery: string,
-): SearchGroupedCatalog {
-  const query = normalizeSearchToken(rawQuery);
-  if (!query || query === 'sao') {
-    return catalog;
-  }
-
-  const matchesKeyword = (
-    label: string,
-    keywords: readonly string[],
-  ): boolean => {
-    if (normalizeSearchToken(label).includes(query)) {
-      return true;
-    }
-    return keywords.some((keyword) =>
-      normalizeSearchToken(keyword).includes(query),
-    );
-  };
-
-  const states = catalog.states.filter((item) =>
-    matchesKeyword(item.label, item.keywords),
-  );
-
-  const municipalities = catalog.municipalities.filter((item) =>
-    matchesKeyword(item.label, item.keywords),
-  );
-
-  const roads = catalog.roads
-    .map((road) => {
-      const roadHeaderMatches =
-        matchesKeyword(road.title, road.keywords) ||
-        matchesKeyword(road.codeLabel, road.keywords);
-
-      const matchingStretches = road.stretches.filter((stretch) =>
-        matchesKeyword(stretch.municipalityLabel, stretch.keywords),
-      );
-
-      if (roadHeaderMatches) {
-        return road;
-      }
-
-      if (matchingStretches.length > 0) {
-        return {
-          ...road,
-          stretches: matchingStretches,
-        };
-      }
-
-      return null;
-    })
-    .filter((road): road is NonNullable<typeof road> => road !== null);
-
-  return { states, municipalities, roads };
-}
-
 export interface SearchAndFilterBarProps {
-  /** Initial search input value. Defaults to `"São"` per Figma (`1:470`, `1:24`, `1:974`). */
-  defaultQuery?: string;
   /** Initial open popover state for testing/showcase inspection. Defaults to `null` (collapsed). */
   defaultActivePopover?: ActiveSearchPopover;
   /** Optional override for the filter button surface context (`search` vs `incident-detail`). */
@@ -109,7 +37,6 @@ export interface SearchAndFilterBarProps {
  * or Filter Popover (`25:485` / `1:1280`) overlays underlying page content without pushing it down.
  */
 export function SearchAndFilterBar({
-  defaultQuery = DEFAULT_SEARCH_QUERY,
   defaultActivePopover = null,
   filterContext,
   onSelectSearchResult,
@@ -117,6 +44,7 @@ export function SearchAndFilterBar({
   className = '',
 }: SearchAndFilterBarProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -124,17 +52,8 @@ export function SearchAndFilterBar({
     filterContext ??
     (location.pathname.startsWith('/accidents') ? 'incident-detail' : 'search');
 
-  const [query, setQuery] = useState<string>(() => {
-    const contextParam = searchParams.get('context');
-    if (
-      location.pathname.startsWith('/accidents') ||
-      contextParam === 'state' ||
-      contextParam === 'road'
-    ) {
-      return 'Dutra';
-    }
-    return defaultQuery;
-  });
+  const [query, setQuery] = useState<string>('');
+
   const [activePopover, setActivePopover] =
     useState<ActiveSearchPopover>(defaultActivePopover);
   const [expandedRoadIds, setExpandedRoadIds] = useState<ReadonlySet<string>>(
@@ -144,10 +63,14 @@ export function SearchAndFilterBar({
     DEFAULT_WORKSPACE_FILTER_STATE,
   );
 
-  const filteredCatalog = useMemo(
-    () => filterSearchCatalog(SEARCH_REFERENCE_CATALOG, query),
-    [query],
-  );
+  const {
+    catalog,
+    status,
+    error,
+    roadCitiesById,
+    loadRoadCities,
+    retrySearch,
+  } = useGlobalSearch(query);
 
   // Close active popover when clicking outside or pressing Escape
   useEffect(() => {
@@ -190,6 +113,8 @@ export function SearchAndFilterBar({
   };
 
   const handleToggleRoadExpanded = (roadId: string) => {
+    const isCurrentlyExpanded = expandedRoadIds.has(roadId);
+
     setExpandedRoadIds((prev) => {
       const next = new Set(prev);
       if (next.has(roadId)) {
@@ -199,28 +124,51 @@ export function SearchAndFilterBar({
       }
       return next;
     });
+
+    if (!isCurrentlyExpanded) {
+      const targetRoad = catalog.roads.find((road) => road.id === roadId);
+      loadRoadCities(roadId, targetRoad?.title ?? '');
+    }
   };
 
   const handleSelectResult = (item: SearchSelectedItem) => {
     setQuery(item.queryText);
     setActivePopover(null);
 
-    if (location.pathname === '/') {
-      const nextContext =
-        item.category === 'state'
-          ? 'state'
-          : item.category === 'road-whole' || item.category === 'road-stretch'
-            ? 'road'
-            : 'search';
+    const nextContext =
+      item.category === 'state'
+        ? 'state'
+        : item.category === 'road-whole' || item.category === 'road-stretch'
+          ? 'road'
+          : 'search';
 
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          next.set('context', nextContext);
-          return next;
-        },
-        { replace: true },
-      );
+    const nextSearchType =
+      item.category === 'state'
+        ? 'STATES'
+        : item.category === 'road-whole'
+          ? 'ROADS'
+          : 'CITIES';
+
+    const nextSearchId =
+      item.category === 'road-stretch' ? (item.cityId ?? item.id) : item.id;
+
+    const next = new URLSearchParams(
+      location.pathname === '/' ? searchParams : undefined,
+    );
+    next.set('context', nextContext);
+    next.set('searchType', nextSearchType);
+    next.set('searchId', nextSearchId);
+
+    if (item.category === 'road-stretch' && item.roadId) {
+      next.set('roadId', item.roadId);
+    } else {
+      next.delete('roadId');
+    }
+
+    if (location.pathname === '/') {
+      setSearchParams(next, { replace: true });
+    } else {
+      navigate({ pathname: '/', search: `?${next.toString()}` });
     }
 
     onSelectSearchResult?.(item);
@@ -287,6 +235,7 @@ export function SearchAndFilterBar({
             onClick={() => setActivePopover('search')}
             onChange={(event) => {
               setQuery(event.currentTarget.value);
+              setExpandedRoadIds(new Set());
               setActivePopover('search');
             }}
           />
@@ -304,7 +253,11 @@ export function SearchAndFilterBar({
         {/* Search Results Overlay Body (25:234 / 25:390 — 415px wide at y: 57) */}
         {isSearchOpen ? (
           <SearchResultsPopover
-            catalog={filteredCatalog}
+            catalog={catalog}
+            status={status}
+            error={error}
+            onRetry={retrySearch}
+            roadCitiesById={roadCitiesById}
             expandedRoadIds={expandedRoadIds}
             onToggleRoadExpanded={handleToggleRoadExpanded}
             onSelectResult={handleSelectResult}
