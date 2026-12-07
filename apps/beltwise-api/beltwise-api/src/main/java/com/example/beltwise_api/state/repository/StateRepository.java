@@ -23,8 +23,7 @@ public interface   StateRepository extends JpaRepository<State, UUID> {
     )
      FROM State s
      JOIN s.cities c
-     JOIN c.roads r
-     JOIN Accident a ON a.road = r
+     JOIN Accident a ON a.city = c
             WHERE LOWER(s.stateCode)
                  LIKE LOWER(CONCAT('%', :term, '%'))
          GROUP BY s.id, s.stateCode
