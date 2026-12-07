@@ -52,7 +52,9 @@ export function SearchAndFilterBar({
     filterContext ??
     (location.pathname.startsWith('/accidents') ? 'incident-detail' : 'search');
 
-  const [query, setQuery] = useState<string>('');
+  const [query, setQuery] = useState<string>(
+    () => searchParams.get('label') ?? '',
+  );
 
   const [activePopover, setActivePopover] =
     useState<ActiveSearchPopover>(defaultActivePopover);
@@ -63,6 +65,13 @@ export function SearchAndFilterBar({
     DEFAULT_WORKSPACE_FILTER_STATE,
   );
 
+  const isSearchOpen = activePopover === 'search';
+  const isFilterOpen = activePopover === 'filter';
+  const isAnyPopoverOpen = isSearchOpen || isFilterOpen;
+  const hasActiveSearchSelection = Boolean(
+    searchParams.get('searchType') && searchParams.get('searchId'),
+  );
+
   const {
     catalog,
     status,
@@ -70,7 +79,7 @@ export function SearchAndFilterBar({
     roadCitiesById,
     loadRoadCities,
     retrySearch,
-  } = useGlobalSearch(query);
+  } = useGlobalSearch(query, isSearchOpen);
 
   // Close active popover when clicking outside or pressing Escape
   useEffect(() => {
@@ -165,6 +174,25 @@ export function SearchAndFilterBar({
       next.delete('roadId');
     }
 
+    const nextLabel = item.contextTitle ?? item.displayLabel;
+    if (nextLabel) {
+      next.set('label', nextLabel);
+    } else {
+      next.delete('label');
+    }
+
+    if (item.parentContext) {
+      next.set('parentLabel', item.parentContext);
+    } else {
+      next.delete('parentLabel');
+    }
+
+    if (item.secondaryContext) {
+      next.set('secondaryLabel', item.secondaryContext);
+    } else {
+      next.delete('secondaryLabel');
+    }
+
     if (location.pathname === '/') {
       setSearchParams(next, { replace: true });
     } else {
@@ -172,6 +200,30 @@ export function SearchAndFilterBar({
     }
 
     onSelectSearchResult?.(item);
+  };
+
+  const handleClearSearchSelection = () => {
+    setQuery('');
+    setExpandedRoadIds(new Set());
+    setActivePopover(null);
+
+    const next = new URLSearchParams(
+      location.pathname === '/' ? searchParams : undefined,
+    );
+    next.delete('context');
+    next.delete('searchType');
+    next.delete('searchId');
+    next.delete('roadId');
+    next.delete('label');
+    next.delete('parentLabel');
+    next.delete('secondaryLabel');
+
+    if (location.pathname === '/') {
+      setSearchParams(next, { replace: true });
+    } else {
+      const search = next.toString();
+      navigate({ pathname: '/', search: search ? `?${search}` : '' });
+    }
   };
 
   const handleTimeModeChange = (timeMode: FilterTimeMode) => {
@@ -203,10 +255,6 @@ export function SearchAndFilterBar({
   const handleSeverityChange = (severityIndex: number) => {
     updateFilters((prev) => ({ ...prev, severityIndex }));
   };
-
-  const isSearchOpen = activePopover === 'search';
-  const isFilterOpen = activePopover === 'filter';
-  const isAnyPopoverOpen = isSearchOpen || isFilterOpen;
 
   return (
     <div
@@ -261,6 +309,8 @@ export function SearchAndFilterBar({
             expandedRoadIds={expandedRoadIds}
             onToggleRoadExpanded={handleToggleRoadExpanded}
             onSelectResult={handleSelectResult}
+            hasActiveSelection={hasActiveSearchSelection}
+            onClearSelection={handleClearSearchSelection}
           />
         ) : null}
 

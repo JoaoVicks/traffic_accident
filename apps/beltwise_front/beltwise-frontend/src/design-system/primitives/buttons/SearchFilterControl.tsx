@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+  import type { ButtonHTMLAttributes } from 'react';
 import { FilterSlidersIcon } from '../icons';
 
 export type SearchFilterContext = 'search' | 'incident-detail';

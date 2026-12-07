@@ -18,7 +18,8 @@ public record AnalyticFilterDTO(
         String vehicleType,
         String accidentClassification,
         SearchType searchType,
-        UUID searchId
+        UUID searchId,
+        UUID roadId
 
 ) {
 }

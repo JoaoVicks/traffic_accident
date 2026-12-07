@@ -33,6 +33,10 @@ export interface SearchResultsPopoverProps {
   onToggleRoadExpanded: (roadId: string) => void;
   /** Invoked when a user selects a state, municipality, whole road, or road stretch. */
   onSelectResult: (item: SearchSelectedItem) => void;
+  /** Whether a geographic search filter is currently applied in the workspace. */
+  hasActiveSelection?: boolean;
+  /** Clears the active geographic search filter back to nationwide data. */
+  onClearSelection?: () => void;
 }
 
 const RESULT_ROW_BASE_CLASS =
@@ -51,6 +55,8 @@ export function SearchResultsPopover({
   expandedRoadIds,
   onToggleRoadExpanded,
   onSelectResult,
+  hasActiveSelection = false,
+  onClearSelection,
 }: SearchResultsPopoverProps) {
   const hasAnyResults =
     catalog.states.length > 0 ||
@@ -63,15 +69,21 @@ export function SearchResultsPopover({
       category: "state",
       queryText: state.label,
       displayLabel: state.label,
+      contextTitle: state.label,
     });
   };
 
   const handleMunicipalityClick = (city: SearchMunicipalityOption) => {
+    const contextTitle = city.cityName ?? city.label;
+    const parentContext = city.stateCode?.toUpperCase();
+
     onSelectResult({
       id: city.id,
       category: "municipality",
       queryText: city.label,
       displayLabel: city.label,
+      contextTitle,
+      parentContext,
     });
   };
 
@@ -83,6 +95,7 @@ export function SearchResultsPopover({
       displayLabel: road.codeLabel
         ? `${road.title} ${road.codeLabel}`
         : road.title,
+      contextTitle: road.title,
     });
   };
 
@@ -106,16 +119,36 @@ export function SearchResultsPopover({
       category: "road-stretch",
       queryText,
       displayLabel,
+      contextTitle: road.title,
+      parentContext: stretch.stateLabel,
+      secondaryContext: `(trecho) ${stretch.municipalityLabel}`,
     });
   };
+
+  const clearSelectionButton =
+    hasActiveSelection && onClearSelection ? (
+      <div className="flex w-full items-center justify-between rounded-(--radius-4) bg-(--black-430)/60 px-2.5 py-2">
+        <span className="text-[13px] font-light text-(--text-gray-navigation)">
+          Filtro geográfico ativo
+        </span>
+        <button
+          type="button"
+          onClick={onClearSelection}
+          className="cursor-pointer rounded-(--radius-4) bg-(--black-420) px-2.5 py-1 text-[12px] font-normal text-(--primary-200) transition-colors hover:bg-(--black-400) focus-visible:outline-2 focus-visible:outline-(--primary-200)"
+        >
+          limpar filtro
+        </button>
+      </div>
+    ) : null;
 
   if (status === "idle") {
     return (
       <div
         role="status"
         data-slot="search-results-idle"
-        className="flex w-[415px] items-center justify-center py-4 text-center"
+        className="flex w-[415px] flex-col items-center justify-center gap-3 py-3 text-center"
       >
+        {clearSelectionButton}
         <p className="type-body-compact-light text-(--black-300)">
           Digite para buscar estados, municípios ou rodovias.
         </p>
@@ -166,8 +199,9 @@ export function SearchResultsPopover({
       <div
         role="status"
         data-slot="search-results-empty"
-        className="flex w-[415px] items-center justify-center py-4 text-center"
+        className="flex w-[415px] flex-col items-center justify-center gap-3 py-3 text-center"
       >
+        {clearSelectionButton}
         <p className="type-body-compact-light text-(--black-300)">
           Nenhum resultado encontrado para a busca.
         </p>
@@ -182,6 +216,7 @@ export function SearchResultsPopover({
       data-slot="search-results-popover"
       className="flex w-[415px] shrink-0 flex-col items-start gap-[14px]"
     >
+      {clearSelectionButton}
       {/* 1. States Group (25:48 / 25:262) */}
       {catalog.states.length > 0 ? (
         <div

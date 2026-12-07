@@ -23,9 +23,17 @@ public class AnalyticsGeographicScopeSpecificationBuilder {
                     AnalyticsFilterSpecification
                             .belongsToState(filter.searchId());
 
-            case CITIES ->
-                    AnalyticsFilterSpecification
-                            .belongsToCity(filter.searchId());
+            case CITIES -> {
+                Specification<Accident> citySpec =
+                        AnalyticsFilterSpecification
+                                .belongsToCity(filter.searchId());
+
+                yield filter.roadId() != null
+                        ? citySpec.and(
+                                AnalyticsFilterSpecification.belongsToRoad(filter.roadId())
+                        )
+                        : citySpec;
+            }
 
             case ROADS ->
                     AnalyticsFilterSpecification

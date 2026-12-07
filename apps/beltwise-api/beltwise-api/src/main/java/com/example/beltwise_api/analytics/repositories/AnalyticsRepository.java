@@ -57,7 +57,10 @@ public class AnalyticsRepository {
                 );
 
         Expression<Long> victimsCount =
-                criteriaBuilder.sum(peoplePerAccident);
+                criteriaBuilder.coalesce(
+                        criteriaBuilder.sum(peoplePerAccident),
+                        0L
+                );
 
         query.select(
                 criteriaBuilder.construct(
@@ -119,7 +122,10 @@ public class AnalyticsRepository {
                 );
 
         Expression<Long> victimsCount =
-                criteriaBuilder.sum(peoplePerAccident);
+                criteriaBuilder.coalesce(
+                        criteriaBuilder.sum(peoplePerAccident),
+                        0L
+                );
 
         Path<String> severity = root.get("accidentClassification");
 
@@ -262,7 +268,10 @@ public class AnalyticsRepository {
                 );
 
         Expression<Long> victimsCount =
-                criteriaBuilder.sum(peoplePerAccident);
+                criteriaBuilder.coalesce(
+                        criteriaBuilder.sum(peoplePerAccident),
+                        0L
+                );
 
 
         query.select(

@@ -20,8 +20,8 @@ export interface AnalyticsContextSummaryProps {
   parentContext?: string;
   /** Secondary stretch/locality breadcrumb label (e.g. `"(trecho)Guarulhos"`), displayed in `search` and `road` contexts. */
   secondaryContext?: string;
-  /** Right-aligned context indicator value (e.g. `"30"`). */
-  contextIndicatorValue: string | number;
+  /** Right-aligned context indicator value (e.g. `"30"`). Omit when unavailable. */
+  contextIndicatorValue?: string | number;
   /** Total victims count displayed in the left KPI tile (`23:43`). */
   totalVictims: number | string;
   /** Total accidents count displayed in the right KPI tile (`23:59`). */
@@ -30,6 +30,12 @@ export interface AnalyticsContextSummaryProps {
   victimsLabel?: string;
   /** Optional custom label for the accidents KPI tile. */
   accidentsLabel?: string;
+  /** Loading state for the KPI summary totals. */
+  isLoading?: boolean;
+  /** Error message when the summary request fails. */
+  error?: string | null;
+  /** Optional retry callback rendered when `error` is present. */
+  onRetry?: () => void;
   className?: string;
 }
 
@@ -51,15 +57,20 @@ export function AnalyticsContextSummary({
   totalAccidents,
   victimsLabel,
   accidentsLabel,
+  isLoading = false,
+  error = null,
+  onRetry,
   className,
 }: AnalyticsContextSummaryProps) {
   const showBreadcrumb =
     context !== "state" && Boolean(parentContext || secondaryContext);
-
+  const showIndicator =
+    contextIndicatorValue !== undefined && contextIndicatorValue !== "";
 
   return (
     <section
       aria-label={`Resumo analítico: ${contextTitle}`}
+      aria-busy={isLoading}
       data-slot="analytics-context-summary"
       data-context={context}
       className={cn(
@@ -71,23 +82,23 @@ export function AnalyticsContextSummary({
         {/* Geographic context header (23:319 / 23:373 / 23:423) */}
         <div
           className={cn(
-            "flex w-full shrink-0 items-end justify-between",
-            context === "state" && "h-[17px]",
+            "flex w-full shrink-0 items-end justify-between gap-[12px]",
+            context === "state" && "min-h-[17px]",
           )}
         >
           <div
             className={cn(
-              "flex w-[205px] shrink-0 flex-col items-start",
+              "flex min-w-0 flex-1 flex-col items-start",
               showBreadcrumb && "gap-[2px]",
             )}
           >
             {showBreadcrumb ? (
               <div
                 data-slot="analytics-context-breadcrumb"
-                className="flex h-fit shrink-0 items-center gap-[6px]"
+                className="flex h-fit max-w-full shrink-0 items-center gap-[6px]"
               >
                 {parentContext ? (
-                  <span className=" leading-none whitespace-nowrap text-(--observed-color-aeaeae)">
+                  <span className="truncate leading-none whitespace-nowrap text-(--observed-color-aeaeae)">
                     {parentContext}
                   </span>
                 ) : null}
@@ -104,7 +115,7 @@ export function AnalyticsContextSummary({
                 ) : null}
 
                 {secondaryContext ? (
-                  <span className="leading-none whitespace-nowrap text-(--observed-color-aeaeae)">
+                  <span className="truncate leading-none whitespace-nowrap text-(--observed-color-aeaeae)">
                     {secondaryContext}
                   </span>
                 ) : null}
@@ -112,47 +123,71 @@ export function AnalyticsContextSummary({
             ) : null}
 
             <h2
-              className= "text-[24px] flex items-center  whitespace-nowrap text-(--white-250)"
+              title={contextTitle}
+              className="max-w-full truncate text-[24px] leading-tight text-(--white-250)"
             >
               {contextTitle}
             </h2>
           </div>
 
           {/* Right context indicator (23:326 / 23:376 / 23:430) */}
-          <div
-            data-slot="analytics-context-indicator"
-            className="flex  shrink-0  items-center gap-[2px]"
-          >
-            <span className="font-[var(--font-sans)] text-[length:var(--font-size-16-069)]  font-(--font-weight-regular) leading-none whitespace-nowrap text-(--white-800) tabular-nums">
-              {contextIndicatorValue}
-            </span>
-            <span
-              aria-hidden="true"
-              className="relative size-[16px] mb-1.5  shrink-0 text-(--white-800)"
+          {showIndicator ? (
+            <div
+              data-slot="analytics-context-indicator"
+              className="flex  shrink-0  items-center gap-[2px]"
             >
-              <span className="absolute ">
-                <RankingPodiumIcon />
+              <span className="font-[var(--font-sans)] text-[length:var(--font-size-16-069)]  font-(--font-weight-regular) leading-none whitespace-nowrap text-(--white-800) tabular-nums">
+                {contextIndicatorValue}
               </span>
-            </span>
-          </div>
+              <span
+                aria-hidden="true"
+                className="relative size-[16px] mb-1.5  shrink-0 text-(--white-800)"
+              >
+                <span className="absolute ">
+                  <RankingPodiumIcon />
+                </span>
+              </span>
+            </div>
+          ) : null}
         </div>
 
         {/* Paired KPI tiles row (23:329 / 23:379 / 23:433) */}
-        <div
-          data-slot="analytics-context-metrics"
-          className="flex w-full shrink-0 items-start gap-[12px]"
-        >
-          <AnalyticsKpiTile
-            variant="victims"
-            value={totalVictims}
-            label={victimsLabel}
-          />
-          <AnalyticsKpiTile
-            variant="accidents"
-            value={totalAccidents}
-            label={accidentsLabel}
-          />
-        </div>
+        {error ? (
+          <div
+            role="alert"
+            data-slot="analytics-context-error"
+            className="flex w-full items-center justify-between gap-3 rounded-(--radius-10) border border-(--border-subtle) bg-(--black-430) px-3 py-3"
+          >
+            <span className="min-w-0 text-[12px] font-light text-(--white-500)">
+              {error}
+            </span>
+            {onRetry ? (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="shrink-0 cursor-pointer rounded-(--radius-6) border border-(--border-subtle) bg-(--black-420) px-2.5 py-1 text-[12px] font-medium text-(--white-800) transition-colors hover:bg-(--black-400) focus-visible:outline-2 focus-visible:outline-(--primary-200)"
+              >
+                Tentar novamente
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <div
+            data-slot="analytics-context-metrics"
+            className="flex w-full shrink-0 items-start gap-[12px]"
+          >
+            <AnalyticsKpiTile
+              variant="victims"
+              value={isLoading ? "..." : totalVictims}
+              label={victimsLabel}
+            />
+            <AnalyticsKpiTile
+              variant="accidents"
+              value={isLoading ? "..." : totalAccidents}
+              label={accidentsLabel}
+            />
+          </div>
+        )}
       </div>
     </section>
   );

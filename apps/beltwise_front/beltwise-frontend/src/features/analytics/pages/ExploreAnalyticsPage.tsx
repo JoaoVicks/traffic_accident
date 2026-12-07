@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   Disclosure,
@@ -15,11 +15,8 @@ import {
 import {
   ANALYTICS_CONTEXT_SUMMARY_FIXTURES,
   SAMPLE_ROAD_CONFIGURATION_DISTRIBUTION,
-  SAMPLE_SEVERITY_DISTRIBUTION_BY_METRIC,
-  SAMPLE_TIME_DISTRIBUTION_BY_METRIC,
-  SAMPLE_VEHICLE_DISTRIBUTION,
-  SAMPLE_WEATHER_DISTRIBUTION,
 } from '../data/analyticsReferenceFixtures';
+import { useAnalyticsSummary } from '../hooks';
 import type {
   AnalyticsContextMode,
   AnalyticsContextSummaryData,
@@ -29,13 +26,7 @@ import type {
   VehicleDistributionDTO,
   WeatherDistributionDTO,
 } from '../types/analytics';
-
-function resolveContextMode(raw: string | null): AnalyticsContextMode {
-  if (raw === 'state' || raw === 'road' || raw === 'search') {
-    return raw;
-  }
-  return 'search';
-}
+import { parseAnalyticsScopeFromSearchParams } from '../utils/filterParams';
 
 export interface ExploreAnalyticsPageProps {
   /**
@@ -83,11 +74,51 @@ export function ExploreAnalyticsPage({
   defaultChartsExpanded = true,
 }: ExploreAnalyticsPageProps) {
   const [searchParams] = useSearchParams();
+  const parsedScope = useMemo(
+    () => parseAnalyticsScopeFromSearchParams(searchParams),
+    [searchParams],
+  );
   const activeContext: AnalyticsContextMode =
-    controlledContext ?? resolveContextMode(searchParams.get('context'));
+    controlledContext ?? parsedScope.context;
+  const analyticsFilters = parsedScope.filters;
 
-  const resolvedSummary =
-    summaryData ?? ANALYTICS_CONTEXT_SUMMARY_FIXTURES[activeContext];
+  const summaryQuery = useAnalyticsSummary(
+    analyticsFilters,
+    summaryData === undefined,
+  );
+
+  const resolvedSummary = summaryData
+    ? {
+        context: summaryData.context,
+        parentContext: summaryData.parentContext,
+        secondaryContext: summaryData.secondaryContext,
+        contextTitle: summaryData.contextTitle,
+        contextIndicatorValue: summaryData.contextIndicatorValue,
+        totalVictims: summaryData.totalVictims,
+        totalAccidents: summaryData.totalAccidents,
+        isLoading: false,
+        error: null,
+        onRetry: undefined,
+      }
+    : {
+        context: activeContext,
+        parentContext: parsedScope.hasGeographicFilter
+          ? parsedScope.parentLabel
+          : undefined,
+        secondaryContext: parsedScope.hasGeographicFilter
+          ? parsedScope.secondaryLabel
+          : undefined,
+        contextTitle: parsedScope.hasGeographicFilter
+          ? (parsedScope.label ??
+            ANALYTICS_CONTEXT_SUMMARY_FIXTURES[activeContext].contextTitle)
+          : 'Brasil',
+        contextIndicatorValue: undefined,
+        totalVictims: summaryQuery.data?.totalVictims ?? 0,
+        totalAccidents: summaryQuery.data?.totalAccident ?? 0,
+        isLoading: summaryQuery.isLoading,
+        error: summaryQuery.error,
+        onRetry: summaryQuery.refetch,
+      };
 
   const [isChartsExpanded, setIsChartsExpanded] = useState<boolean>(
     defaultChartsExpanded,
@@ -115,6 +146,9 @@ export function ExploreAnalyticsPage({
         contextIndicatorValue={resolvedSummary.contextIndicatorValue}
         totalVictims={resolvedSummary.totalVictims}
         totalAccidents={resolvedSummary.totalAccidents}
+        isLoading={resolvedSummary.isLoading}
+        error={resolvedSummary.error}
+        onRetry={resolvedSummary.onRetry}
       />
 
       {/* 2. General Analytics Disclosure Trigger (21:308 — 437 × 41 px) */}
@@ -131,19 +165,28 @@ export function ExploreAnalyticsPage({
           data-slot="analytics-chart-stack"
           className="flex w-full flex-col items-start gap-[10px]"
         >
-          <WeatherDistributionChart  />
-
-          <SeverityDistributionChart
-          
-            metric={severityMetric}
-            onMetricChange={setSeverityMetric}
+          <WeatherDistributionChart
+            filters={analyticsFilters}
+            data={weatherData}
           />
 
-          <VehicleDistributionChart  />
+          <SeverityDistributionChart
+            filters={analyticsFilters}
+            metric={severityMetric}
+            onMetricChange={setSeverityMetric}
+            data={severityDataByMetric?.[severityMetric]}
+          />
+
+          <VehicleDistributionChart
+            filters={analyticsFilters}
+            data={vehicleData}
+          />
 
           <HourlyDistributionChart
+            filters={analyticsFilters}
             metric={hourlyMetric}
             onMetricChange={setHourlyMetric}
+            data={timeDataByMetric?.[hourlyMetric]}
           />
 
           {showRoadConfigurationChart ? (

@@ -14,4 +14,5 @@ export interface AnalyticFilterParams {
   accidentClassification?: string;
   searchType?: AnalyticsSearchType;
   searchId?: string;
+  roadId?: string;
 }

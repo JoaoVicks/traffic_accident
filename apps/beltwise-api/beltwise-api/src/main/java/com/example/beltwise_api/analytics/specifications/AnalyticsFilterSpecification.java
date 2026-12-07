@@ -78,8 +78,12 @@ public class  AnalyticsFilterSpecification {
     }
 
     public static Specification<Accident> belongsToCity(UUID cityId) {
-        return (root, query, criteriaBuilder) ->
-                criteriaBuilder.equal(root.get("city"), cityId );
+        return (root, query, criteriaBuilder) -> {
+
+            Join<Accident, City> cityJoin = root.join("city", JoinType.INNER);
+
+            return criteriaBuilder.equal(cityJoin.get("id"), cityId);
+        };
     }
 
     public static Specification<Accident> belongsToRoad(UUID roadId) {

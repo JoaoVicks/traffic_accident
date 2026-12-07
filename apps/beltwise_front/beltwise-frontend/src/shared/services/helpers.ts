@@ -88,6 +88,7 @@ export async function fetchApiJson<T>(
       ['accidentClassification', filters.accidentClassification],
       ['searchType', filters.searchType],
       ['searchId', filters.searchId],
+      ['roadId', filters.roadId],
     ];
 
     for (const [key, value] of entries) {

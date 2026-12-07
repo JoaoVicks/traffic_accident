@@ -18,6 +18,8 @@ export interface SearchStateOption {
 export interface SearchMunicipalityOption {
   id: string;
   label: string;
+  cityName?: string;
+  stateCode?: string;
   accidentCount: string;
   keywords: readonly string[];
 }
@@ -69,6 +71,9 @@ export interface SearchSelectedItem {
   category: SearchSelectionCategory;
   queryText: string;
   displayLabel: string;
+  contextTitle?: string;
+  parentContext?: string;
+  secondaryContext?: string;
 }
 
 export type FilterTimeMode = 'year' | 'period' | null;

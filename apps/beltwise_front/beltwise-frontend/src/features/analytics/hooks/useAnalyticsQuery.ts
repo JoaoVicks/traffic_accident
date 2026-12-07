@@ -25,6 +25,7 @@ function serializeFilters(filters?: AnalyticFilterParams): string {
     filters.accidentClassification ?? '',
     filters.searchType ?? '',
     filters.searchId ?? '',
+    filters.roadId ?? '',
   ]);
 }
 
