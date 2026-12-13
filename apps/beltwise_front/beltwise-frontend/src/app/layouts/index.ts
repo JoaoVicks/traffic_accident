@@ -1,3 +1,4 @@
+export { AppLayout } from './AppLayout';
 export { MapWorkspaceLayout } from './MapWorkspaceLayout';
 export type { MapWorkspaceLayoutProps } from './MapWorkspaceLayout';
 export { SearchableWorkspaceLayout } from './SearchableWorkspaceLayout';

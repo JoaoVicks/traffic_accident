@@ -7,11 +7,12 @@ import {
   ExploreAnalyticsPage,
 } from '@/features/analytics';
 import { RankingPage } from '@/features/ranking';
-import { AppLayout } from './AppLayout';
 import {
   MapWorkspaceLayout,
   SearchableWorkspaceLayout,
+  AppLayout
 } from './layouts';
+
 
 export const router = createBrowserRouter([
   {

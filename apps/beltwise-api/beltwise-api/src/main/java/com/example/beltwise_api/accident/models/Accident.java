@@ -6,6 +6,7 @@ import com.example.beltwise_api.city.models.City;
 import com.example.beltwise_api.participant.models.Participant;
 import com.example.beltwise_api.road.models.Road;
 import com.example.beltwise_api.vehicle.models.Vehicle;
+import org.locationtech.jts.geom.Point;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
@@ -33,12 +34,16 @@ public class Accident {
     private LocalTime time;
     private LocalDate date;
 
-    @Column(name = "long")
-    private Double longitude;
 
     @ManyToOne
     @JoinColumn(name = "city_id")
     private City city;
+
+    @Column(name = "location", columnDefinition = "geometry(Point, 4326)")
+    private Point location;
+    
+    @Column(name = "long")
+    private Double longitude;
 
     @Column(name = "lat")
     private Double latitude;
