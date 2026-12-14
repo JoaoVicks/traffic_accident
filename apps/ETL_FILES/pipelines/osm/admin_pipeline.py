@@ -16,6 +16,49 @@ from transformers.osm.admin_transform import (
 DEFAULT_ADMIN_DIR = EXTRACTED_DIR / "brazil"
 
 
+def run_osm_states_pipeline(
+    input_dir: Path = DEFAULT_ADMIN_DIR,
+    include_geometry: bool = True,
+) -> pd.DataFrame:
+    """
+    Read extracted OSM administrative JSONL files and return the transformed
+    `states_df` DataFrame ready for loading.
+    """
+    relations_df = extract_admin_relations(input_dir)
+    states_df = transform_osm_states(relations_df)
+
+    if include_geometry:
+        ways_df = extract_admin_ways(input_dir)
+        nodes_df = extract_admin_nodes(input_dir)
+        states_df = attach_admin_geometries(states_df, ways_df, nodes_df)
+    else:
+        states_df = states_df.drop(columns=["members"])
+
+    return states_df
+
+
+def run_osm_cities_pipeline(
+    input_dir: Path = DEFAULT_ADMIN_DIR,
+    include_geometry: bool = True,
+) -> pd.DataFrame:
+    """
+    Read extracted OSM administrative JSONL files and return the transformed
+    `cities_df` DataFrame ready for loading.
+    """
+    relations_df = extract_admin_relations(input_dir)
+    states_df = transform_osm_states(relations_df)
+    cities_df = transform_osm_cities(relations_df, states_df=states_df)
+
+    if include_geometry:
+        ways_df = extract_admin_ways(input_dir)
+        nodes_df = extract_admin_nodes(input_dir)
+        cities_df = attach_admin_geometries(cities_df, ways_df, nodes_df)
+    else:
+        cities_df = cities_df.drop(columns=["members"])
+
+    return cities_df
+
+
 def run_osm_admin_pipeline(
     input_dir: Path = DEFAULT_ADMIN_DIR,
     include_geometry: bool = True,

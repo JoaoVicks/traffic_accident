@@ -2,7 +2,7 @@ import argparse
 import logging
 import os
 
-from jobs import run_osm_roads_job, run_osm_states_job, run_prf_job
+from jobs import run_osm_cities_job, run_osm_roads_job, run_osm_states_job, run_prf_job
 from loaders.postgre_loader import PostgreLoader
 
 
@@ -18,7 +18,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--job",
-        choices=["prf", "osm-roads", "osm-states", "all"],
+        choices=["prf", "osm-roads", "osm-states", "osm-cities", "all"],
         required=True,
         help="ETL job to execute.",
     )
@@ -49,6 +49,8 @@ def main() -> None:
         run_osm_roads_job(postgre_loader)
     if args.job in ("osm-states", "all"):
         run_osm_states_job(postgre_loader, include_geometry=not args.no_geometry)
+    if args.job in ("osm-cities", "all"):
+        run_osm_cities_job(postgre_loader, include_geometry=not args.no_geometry)
 
 
 if __name__ == "__main__":
