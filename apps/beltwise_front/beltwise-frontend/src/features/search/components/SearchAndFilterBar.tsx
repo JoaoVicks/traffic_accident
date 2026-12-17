@@ -6,7 +6,6 @@ import {
   type SearchFilterContext,
   type VehicleChoiceOption,
 } from '@/design-system/primitives';
-import { DEFAULT_WORKSPACE_FILTER_STATE } from '../data/searchReferenceData';
 import { useGlobalSearch } from '../hooks';
 import type {
   ActiveSearchPopover,
@@ -14,6 +13,10 @@ import type {
   SearchSelectedItem,
   WorkspaceFilterState,
 } from '../types/search';
+import {
+  applyWorkspaceFiltersToSearchParams,
+  parseWorkspaceFiltersFromSearchParams,
+} from '../utils/filterParamsSync';
 import { FilterPopoverPanel } from './FilterPopoverPanel';
 import { SearchResultsPopover } from './SearchResultsPopover';
 
@@ -61,8 +64,8 @@ export function SearchAndFilterBar({
   const [expandedRoadIds, setExpandedRoadIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
-  const [filters, setFilters] = useState<WorkspaceFilterState>(
-    DEFAULT_WORKSPACE_FILTER_STATE,
+  const [filters, setFilters] = useState<WorkspaceFilterState>(() =>
+    parseWorkspaceFiltersFromSearchParams(searchParams),
   );
 
   const isSearchOpen = activePopover === 'search';
@@ -114,10 +117,11 @@ export function SearchAndFilterBar({
   const updateFilters = (
     updater: (prev: WorkspaceFilterState) => WorkspaceFilterState,
   ) => {
-    setFilters((prev) => {
-      const next = updater(prev);
-      onFilterStateChange?.(next);
-      return next;
+    const next = updater(filters);
+    setFilters(next);
+    onFilterStateChange?.(next);
+    setSearchParams(applyWorkspaceFiltersToSearchParams(searchParams, next), {
+      replace: true,
     });
   };
 
@@ -245,14 +249,14 @@ export function SearchAndFilterBar({
   const handleToggleVehicle = (vehicle: VehicleChoiceOption) => {
     updateFilters((prev) => {
       const exists = prev.selectedVehicles.includes(vehicle);
-      const selectedVehicles = exists
-        ? prev.selectedVehicles.filter((item) => item !== vehicle)
-        : [...prev.selectedVehicles, vehicle];
-      return { ...prev, selectedVehicles };
+      return {
+        ...prev,
+        selectedVehicles: exists ? [] : [vehicle],
+      };
     });
   };
 
-  const handleSeverityChange = (severityIndex: number) => {
+  const handleSeverityChange = (severityIndex: number | null) => {
     updateFilters((prev) => ({ ...prev, severityIndex }));
   };
 

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type InputHTMLAttributes } from 'react';
+import { useState, type ChangeEvent, type InputHTMLAttributes, type MouseEvent } from 'react';
 import { SeverityThumbIcon } from '../icons';
 
 const SEVERITY_SEGMENTS = [
@@ -16,10 +16,12 @@ export interface SeveritySliderProps
     InputHTMLAttributes<HTMLInputElement>,
     'type' | 'min' | 'max' | 'step' | 'value' | 'defaultValue'
   > {
-  /** Controlled severity segment index (`0` to `3`). */
-  value?: number;
+  /** Controlled severity segment index (`0` to `3`), or `null` when no severity is selected. */
+  value?: number | null;
   /** Uncontrolled initial severity segment index (`0` to `3`). Defaults to `0` per Figma. */
   defaultValue?: number;
+  /** Optional callback fired with the selected segment index (`0` to `3`), including when clicking segment `0` from `null`. */
+  onSegmentSelect?: (index: number) => void;
 }
 
 function clampSeverityIndex(raw: number): number {
@@ -37,6 +39,8 @@ export function SeveritySlider({
   value,
   defaultValue = 0,
   onChange,
+  onSegmentSelect,
+  onClick,
   'aria-label': ariaLabel = 'Severidade',
   className = '',
   ...props
@@ -44,8 +48,12 @@ export function SeveritySlider({
   const [internalValue, setInternalValue] = useState<number>(() =>
     clampSeverityIndex(defaultValue),
   );
-  const activeIndex = clampSeverityIndex(value ?? internalValue);
-  const thumbLeftPx = THUMB_BASE_OFFSET_PX + activeIndex * SEGMENT_STEP_PX;
+  const isUnset = value === null;
+  const activeIndex = isUnset
+    ? null
+    : clampSeverityIndex(value ?? internalValue);
+  const thumbLeftPx =
+    THUMB_BASE_OFFSET_PX + (activeIndex ?? 0) * SEGMENT_STEP_PX;
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const next = clampSeverityIndex(Number(event.currentTarget.value));
@@ -53,6 +61,17 @@ export function SeveritySlider({
       setInternalValue(next);
     }
     onChange?.(event);
+    onSegmentSelect?.(next);
+  }
+
+  function handleClick(event: MouseEvent<HTMLInputElement>) {
+    onClick?.(event);
+    if (isUnset) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      const ratio = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0;
+      const clickedIndex = clampSeverityIndex(Math.floor(ratio * 4));
+      onSegmentSelect?.(clickedIndex);
+    }
   }
 
   return (
@@ -73,24 +92,27 @@ export function SeveritySlider({
         ))}
       </div>
 
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[8px] h-[22px] w-[14.08px] text-(--white-250) transition-[left] duration-150"
-        style={{ left: `${thumbLeftPx}px` }}
-      >
-        <div className="absolute inset-[4.85%_0_0_0]">
-          <SeverityThumbIcon />
+      {activeIndex !== null ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-[8px] h-[22px] w-[14.08px] text-(--white-250) transition-[left] duration-150"
+          style={{ left: `${thumbLeftPx}px` }}
+        >
+          <div className="absolute inset-[4.85%_0_0_0]">
+            <SeverityThumbIcon />
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <input
         type="range"
         min={0}
         max={3}
         step={1}
-        value={activeIndex}
+        value={activeIndex ?? 0}
         aria-label={ariaLabel}
         onChange={handleChange}
+        onClick={handleClick}
         className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
         {...props}
       />

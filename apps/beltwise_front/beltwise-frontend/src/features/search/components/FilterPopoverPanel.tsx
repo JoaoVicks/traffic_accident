@@ -21,7 +21,7 @@ export interface FilterPopoverPanelProps {
   onStartDateChange: (startDate: string) => void;
   onEndDateChange: (endDate: string) => void;
   onToggleVehicle: (vehicle: VehicleChoiceOption) => void;
-  onSeverityChange: (severityIndex: number) => void;
+  onSeverityChange: (severityIndex: number | null) => void;
 }
 
 /**
@@ -45,7 +45,9 @@ export function FilterPopoverPanel({
       : `${selectedVehicleCount} selecionados`;
 
   const severityLabel =
-    FILTER_SEVERITY_LABELS[filters.severityIndex] ?? FILTER_SEVERITY_LABELS[0];
+    filters.severityIndex !== null
+      ? (FILTER_SEVERITY_LABELS[filters.severityIndex] ?? FILTER_SEVERITY_LABELS[0])
+      : 'todas';
 
   const isYearMode = filters.timeMode === 'year';
   const isPeriodMode = filters.timeMode === 'period';
@@ -256,17 +258,31 @@ export function FilterPopoverPanel({
             </span>
           </div>
 
-          <span
-            data-slot="filter-severity-label"
-            className="font-[var(--font-sans)] text-[length:var(--font-size-13)] font-(--font-weight-regular) leading-(--line-height-20) whitespace-nowrap text-(--primary-200)"
-          >
-            {severityLabel}
-          </span>
+          <div className="flex items-center gap-[8px]">
+            {filters.severityIndex !== null ? (
+              <button
+                type="button"
+                onClick={() => onSeverityChange(null)}
+                className="cursor-pointer font-[var(--font-sans)] text-[length:var(--font-size-12)] font-(--font-weight-regular) leading-(--line-height-20) whitespace-nowrap text-(--black-300) transition-colors hover:text-(--white-250) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-200)"
+              >
+                limpar
+              </button>
+            ) : null}
+
+            <span
+              data-slot="filter-severity-label"
+              className={`font-[var(--font-sans)] text-[length:var(--font-size-13)] font-(--font-weight-regular) leading-(--line-height-20) whitespace-nowrap ${
+                filters.severityIndex !== null ? 'text-(--primary-200)' : 'text-(--black-300)'
+              }`}
+            >
+              {severityLabel}
+            </span>
+          </div>
         </div>
 
         <SeveritySlider
           value={filters.severityIndex}
-          onChange={(event) => onSeverityChange(Number(event.currentTarget.value))}
+          onSegmentSelect={(index) => onSeverityChange(index)}
           className="absolute top-[44px] left-0"
         />
       </div>

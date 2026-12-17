@@ -84,5 +84,5 @@ export interface WorkspaceFilterState {
   startDate: string;
   endDate: string;
   selectedVehicles: readonly VehicleChoiceOption[];
-  severityIndex: number;
+  severityIndex: number | null;
 }

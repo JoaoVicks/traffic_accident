@@ -1,10 +1,12 @@
 import {
   useAnalyticsQuery,
   type AnalyticFilterParams,
+  type AnalyticsQueryState,
 } from '@/features/analytics';
 import type { FeatureCollection, Point } from "geojson";
+import type { MapGeographicBoundaryResponseDTO } from '../dtos';
 import type { MapPointsDto } from "../dtos/MapPoints";
-import { getAccidentMapPoints } from '../services/mapService';
+import { getAccidentMapPoints,getGeographicStateBoundary } from '../services/mapService';
 import { useMemo } from 'react';
 import { toAccidentGeoJSON } from '../converters/accidentGeoJSONConverter';
 
@@ -23,14 +25,24 @@ export function useAccidentMapPoints(
     enabled,
   );
 
-  console.log(`dados da query: ${query} ` )
+  return useMemo(
+    () => toAccidentGeoJSON(query.data ?? []),
+    [query.data],
+  );
+}
 
-    const converted =  useMemo(
-      () => toAccidentGeoJSON(query.data ?? []),
-      [query.data]
-    )
 
-    console.log(`dados convertidos: ${converted} ` )
+/** Fetches geographic boundary and bounds for a selected state ID. */
+export function useStateBoundary(
+  stateId: string,
+  enabled = true,
+): AnalyticsQueryState<MapGeographicBoundaryResponseDTO> {
+  const normalizedStateId = stateId.trim();
 
-  return converted
+  return useAnalyticsQuery(
+    (signal) => getGeographicStateBoundary(signal, normalizedStateId),
+    `map-state-boundary:${normalizedStateId}`,
+    undefined,
+    enabled && normalizedStateId.length > 0,
+  );
 }

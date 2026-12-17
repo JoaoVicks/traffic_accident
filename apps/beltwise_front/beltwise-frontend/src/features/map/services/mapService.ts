@@ -1,5 +1,6 @@
 import { fetchAnalyticsJson } from "@/shared/services/helpers";
 import type { MapPointsDto } from "../dtos/MapPoints";
+import type { MapGeographicBoundaryResponseDTO } from "../dtos";
 import type {AnalyticFilterParams}  from "@/features/analytics";
 
 
@@ -15,3 +16,17 @@ signal?: AbortSignal
   );
 
 }
+
+
+export  function getGeographicStateBoundary(
+signal?: AbortSignal,
+stateId?: string,
+):Promise<MapGeographicBoundaryResponseDTO>{
+
+  return fetchAnalyticsJson<MapGeographicBoundaryResponseDTO>(
+    `/map/geographic/states/${stateId}`,
+    undefined,
+    signal
+  );
+
+} 

@@ -25,6 +25,37 @@ function parseNonEmptyParam(raw: string | null): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
+function getTodayIsoDate(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function parseIsoDateParam(raw: string | null): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed || !/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return undefined;
+  }
+
+  const [yearStr, monthStr, dayStr] = trimmed.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() + 1 !== month ||
+    parsed.getUTCDate() !== day
+  ) {
+    return undefined;
+  }
+
+  return trimmed <= getTodayIsoDate() ? trimmed : undefined;
+}
+
 export function resolveAnalyticsContextMode(
   rawContext: string | null,
   searchType?: AnalyticsSearchType,
@@ -50,8 +81,26 @@ export function parseAnalyticsScopeFromSearchParams(
   const searchId = parseNonEmptyParam(searchParams.get('searchId'));
   const roadId = parseNonEmptyParam(searchParams.get('roadId'));
 
+  const startDate = parseIsoDateParam(searchParams.get('startDate'));
+  const endDate = parseIsoDateParam(searchParams.get('endDate'));
+  const startTime = parseNonEmptyParam(searchParams.get('startTime'));
+  const endTime = parseNonEmptyParam(searchParams.get('endTime'));
+  const vehicleType = parseNonEmptyParam(searchParams.get('vehicleType'));
+  const accidentClassification = parseNonEmptyParam(
+    searchParams.get('accidentClassification'),
+  );
+
   const hasGeographicFilter = Boolean(searchType && searchId);
   const filters: AnalyticFilterParams = {};
+
+  if (startDate) filters.startDate = startDate;
+  if (endDate && (!startDate || endDate >= startDate)) filters.endDate = endDate;
+  if (startTime) filters.startTime = startTime;
+  if (endTime) filters.endTime = endTime;
+  if (vehicleType) filters.vehicleType = vehicleType;
+  if (accidentClassification) {
+    filters.accidentClassification = accidentClassification;
+  }
 
   if (searchType && searchId) {
     filters.searchType = searchType;

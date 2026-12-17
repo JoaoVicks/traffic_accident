@@ -114,24 +114,24 @@ export const FILTER_VEHICLE_ORDER: readonly VehicleChoiceOption[] = [
 
 /**
  * Severity threshold labels mapped to the 4 segments of `SeveritySlider` (`21:346`).
- * Segment 0 preserves the Figma specimen text `"grave"` (`25:477`).
+ * Ordered from most severe (`--primary-500`) to least severe (`--primary-100`).
  */
 export const FILTER_SEVERITY_LABELS: readonly [string, string, string, string] = [
+  'fatal',
   'grave',
-  'muito grave',
-  'moderado',
   'leve',
+  'sem vítimas',
 ];
 
 /**
- * Initial filter state matching `Filters/FilterPattern` (`25:485` / `1:1291`).
+ * Initial filter state with no active filters applied.
  */
 export const DEFAULT_WORKSPACE_FILTER_STATE: WorkspaceFilterState = {
   timeMode: null,
   year: '2026',
-  startDate: '22/09/2026',
-  endDate: '22/09/2028',
-  selectedVehicles: ['cars'],
-  severityIndex: 0,
+  startDate: '01/01/2025',
+  endDate: '31/12/2025',
+  selectedVehicles: [],
+  severityIndex: null,
 };
 
