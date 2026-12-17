@@ -4,10 +4,11 @@ import pandas as pd
 
 
 def normalize_admin_name(value: object) -> str:
-    """Return a lowercased, accent-stripped, whitespace-normalized name."""
+    """Return a lowercased, accent-stripped, punctuation- and whitespace-normalized name."""
     text = str(value or "").strip()
     decomposed = unicodedata.normalize("NFKD", text)
     ascii_text = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    ascii_text = ascii_text.replace("'", "").replace("’", "").replace("-", " ")
     return " ".join(ascii_text.lower().split())
 
 
@@ -132,11 +133,27 @@ def transform_osm_states(df: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 
 def filter_brazilian_cities(df: pd.DataFrame) -> pd.DataFrame:
-    return df[
+    cities = df[
         (df["boundary"] == "administrative") &
         (df["admin_level"] == "8") &
         (df["IBGE:GEOCODIGO"].str.fullmatch(r"\d{7}", na=False))
     ].copy()
+
+    # In OSM, Distrito Federal has no admin_level=8 relation for Brasília;
+    # the federal district (admin_level=4, IBGE=53) shares Brasília's boundary (IBGE=5300108).
+    if "5300108" not in set(cities["IBGE:GEOCODIGO"]):
+        df_relation = df[
+            (df["boundary"] == "administrative") &
+            (df["admin_level"] == "4") &
+            (df["IBGE:GEOCODIGO"] == "53")
+        ].copy()
+        if not df_relation.empty:
+            df_relation["name"] = "Brasília"
+            df_relation["admin_level"] = "8"
+            df_relation["IBGE:GEOCODIGO"] = "5300108"
+            cities = pd.concat([cities, df_relation], ignore_index=True)
+
+    return cities
 
 
 def derive_city_fields(df: pd.DataFrame) -> pd.DataFrame:

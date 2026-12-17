@@ -9,6 +9,20 @@ from utils.uuid_helper import generate_uuid
 
 logger = logging.getLogger(__name__)
 
+# Legacy PRF municipality names that differ by spelling, preposition, or official rename
+# from current IBGE/OSM municipality names.
+PRF_CITY_NAME_ALIASES: dict[tuple[str, str], str] = {
+    ("BA", "muquem de sao francisco"): "muquem do sao francisco",
+    ("MT", "santo antonio do leverger"): "santo antonio de leverger",
+    ("PB", "santa teresinha"): "santa terezinha",
+    ("PE", "belem de sao francisco"): "belem do sao francisco",
+    ("PE", "sao caitano"): "sao caetano",
+    ("RN", "acu"): "assu",
+    ("RN", "ares"): "arez",
+    ("RN", "augusto severo"): "campo grande",
+    ("TO", "fortaleza do tabocao"): "tabocao",
+}
+
 
 class CityLoader:
     """
@@ -79,11 +93,13 @@ class CityLoader:
         """Retrieve existing cities from PostgreSQL."""
         query = text("""
             SELECT
-                id AS city_id,
-                city_name,
-                state_id,
-                ibge_code
-            FROM city
+                c.id AS city_id,
+                c.city_name,
+                c.state_id,
+                s.state_code,
+                c.ibge_code
+            FROM city c
+            JOIN state s ON s.id = c.state_id
         """)
 
         with self.postgres_loader.engine.connect() as connection:
@@ -92,9 +108,16 @@ class CityLoader:
         if existing_cities_df.empty:
             existing_cities_df["normalized_name"] = pd.Series(dtype="object")
         else:
-            existing_cities_df["normalized_name"] = (
-                existing_cities_df["city_name"].apply(normalize_admin_name)
-            )
+            existing_cities_df["normalized_name"] = [
+                PRF_CITY_NAME_ALIASES.get(
+                    (state_code, normalize_admin_name(city_name)),
+                    normalize_admin_name(city_name),
+                )
+                for state_code, city_name in zip(
+                    existing_cities_df["state_code"],
+                    existing_cities_df["city_name"],
+                )
+            ]
 
         return existing_cities_df
 
