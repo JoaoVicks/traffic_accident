@@ -8,6 +8,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.locationtech.jts.geom.MultiPolygon;
 
 import java.util.List;
 import java.util.UUID;
@@ -41,5 +42,28 @@ public class City {
 
     @OneToMany(mappedBy = "city")
     private List<Accident> accidents;
+
+    @Column(name = "normalized_name")
+    private String normalizedName;
+
+    @Column(name = "geometry", columnDefinition = "geometry(MultiPolygon, 4326)")
+    private MultiPolygon geometry;
+
+    @Column(name = "ibge_code")
+    private String ibgeCode;
+
+    @Column(name = "state_ibge_code")
+    private String stateIbgeCode;
+
+    @Column(name = "source_relation_id")
+    private Integer sourceRelationId;
+
+    @Column(name = "admin_level")
+    private Integer adminLevel;
+
+    @Column(name = "source_name")
+    private String sourceName;
+
+
 
 }
