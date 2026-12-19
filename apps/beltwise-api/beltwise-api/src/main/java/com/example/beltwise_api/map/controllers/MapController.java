@@ -35,4 +35,10 @@ public class MapController {
       return  this.mapService.getGeographicStateBoundary(stateId);
 
     }
+
+    @GetMapping(path = "/geographic/cities/{cityId}")
+    public MapGeographicBoundaryResponseDTO getGeographicCityBoundary(@PathVariable("cityId") UUID cityId){
+      return  this.mapService.getGeographicCityBoundary(cityId);
+
+    }
 }

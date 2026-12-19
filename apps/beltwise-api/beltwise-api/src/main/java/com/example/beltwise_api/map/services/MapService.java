@@ -47,4 +47,8 @@ public class MapService {
     public MapGeographicBoundaryResponseDTO getGeographicStateBoundary(UUID stateId) {
        return this.mapRepository.getGeographicStateBoundary(stateId);
     };
+
+    public MapGeographicBoundaryResponseDTO getGeographicCityBoundary(UUID cityId) {
+        return this.mapRepository.getGeographicCityBoundary(cityId);
+    }
 }

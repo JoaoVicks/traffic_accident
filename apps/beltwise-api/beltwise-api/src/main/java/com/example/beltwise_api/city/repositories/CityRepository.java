@@ -23,8 +23,10 @@ public interface CityRepository extends JpaRepository<City, UUID> {
     FROM City c
     JOIN c.state s
     JOIN c.accidents a
-    WHERE LOWER(c.cityName)
-         LIKE LOWER(CONCAT('%', :term, '%'))
+        WHERE (
+               LOWER(c.cityName) LIKE LOWER(CONCAT('%', :term, '%')) OR
+               LOWER(c.normalizedName) LIKE LOWER(CONCAT('%', :term, '%'))
+                  )
     GROUP BY c.id,c.cityName, s.stateCode
     ORDER BY COUNT(DISTINCT a.id) DESC
 """)

@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public record StateSearchResultResponseDTO(
         UUID id,
+        String stateCode,
         String stateName,
         long accidentCount
 ) {

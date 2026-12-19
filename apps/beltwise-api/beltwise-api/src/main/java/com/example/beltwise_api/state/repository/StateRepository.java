@@ -19,14 +19,18 @@ public interface   StateRepository extends JpaRepository<State, UUID> {
     com.example.beltwise_api.search.dtos.StateSearchResultResponseDTO(
     s.id,
     s.stateCode,
+    s.stateName,
     COUNT(DISTINCT a.id)
     )
      FROM State s
      JOIN s.cities c
      JOIN Accident a ON a.city = c
-            WHERE LOWER(s.stateCode)
-                 LIKE LOWER(CONCAT('%', :term, '%'))
-         GROUP BY s.id, s.stateCode
+            WHERE (
+               LOWER(s.stateCode) LIKE LOWER(CONCAT('%', :term, '%')) OR
+               LOWER(s.stateName) LIKE LOWER(CONCAT('%', :term, '%')) OR
+               LOWER(s.normalizedName) LIKE LOWER(CONCAT('%', :term, '%'))
+                  )
+         GROUP BY s.id, s.stateCode, s.stateName
          ORDER BY COUNT(DISTINCT a.id) DESC
    """)
   List<StateSearchResultResponseDTO> searchByName(
