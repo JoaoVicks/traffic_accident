@@ -1,3 +1,5 @@
+export * from './dtos';
+
 export type AccidentVehicleKind = 'car' | 'motorcycle' | 'truck' | 'bicycle';
 
 export interface AccidentOccupant {

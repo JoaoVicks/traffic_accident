@@ -15,7 +15,9 @@ export interface IncidentMapCardProps {
   fatalitiesLabel: string;
   periodLabel: string;
   isFatal?: boolean;
+  markerColor?: string;
   isIdCopied?: boolean;
+  anchorPoint?: { x: number; y: number } | null;
   onCopyId?: () => void;
   onDetailsClick?: () => void;
 }
@@ -31,16 +33,30 @@ export function IncidentMapCard({
   fatalitiesLabel,
   periodLabel,
   isFatal = true,
+  markerColor = 'var(--primary-200)',
   isIdCopied = false,
+  anchorPoint = null,
   onCopyId,
   onDetailsClick,
 }: IncidentMapCardProps) {
   const gradientId = `incident-map-card-car-${useId().replace(/:/g, '')}`;
+  const anchoredStyle =
+    anchorPoint
+      ? {
+          left: `${anchorPoint.x - 305}px`,
+          top: `${anchorPoint.y - 20}px`,
+        }
+      : undefined;
 
   return (
     <div
       data-slot="incident-map-overlay"
-      className="pointer-events-auto absolute top-[151px] left-[clamp(556px,59.8vw,861px)] flex items-start gap-[8px]"
+      style={anchoredStyle}
+      className={
+        anchoredStyle
+          ? 'pointer-events-auto absolute flex items-start gap-[8px]'
+          : 'pointer-events-auto absolute top-[151px] left-[clamp(556px,59.8vw,861px)] flex items-start gap-[8px]'
+      }
     >
       {/* 280 × 238 px Floating Card (23:1041) */}
       <aside
@@ -189,13 +205,20 @@ export function IncidentMapCard({
         />
       </aside>
 
-      {/* Highlighted Incident Map Marker Ring (1:2725) */}
+      {/* Highlighted Incident Map Marker Ring (199:26 / 1:2725 / 198:5) */}
       <div
         aria-hidden="true"
         data-slot="incident-map-marker-ring"
-        className="mt-[3px] flex size-[25px] shrink-0 items-center justify-center rounded-(--radius-18) border border-solid border-(--primary-300)"
+        className="relative mt-[3px] flex size-[34px] shrink-0 items-center justify-center rounded-full bg-(--observed-color-ffffff)"
       >
-        <span className="size-[21px] rounded-(--radius-6000) bg-(--incident-fatal-background)" />
+        <span
+          className="absolute size-[24px] rounded-full"
+          style={{ backgroundColor: markerColor, opacity: 0.19 }}
+        />
+        <span
+          className="relative size-[11.556px] rounded-full"
+          style={{ backgroundColor: markerColor }}
+        />
       </div>
     </div>
   );
