@@ -12,8 +12,9 @@ import type { FeatureCollection } from "geojson";
 import { parseAnalyticsScopeFromSearchParams } from "@/features/analytics";
 import {
   useAccidentMapPoints,
-  useStateBoundary,
+  useGeographicBoundary,
 } from "../hooks/useAccidentMapPoints";
+import type { GeographicBoundaryScope } from "../services/mapService";
 import type { MapGeographicBoundaryResponseDTO } from "../dtos";
 
 setWorkerUrl(maplibreWorkerUrl);
@@ -58,21 +59,37 @@ export function MapView() {
     () => parseAnalyticsScopeFromSearchParams(searchParams),
     [searchParams],
   );
-  const selectedStateId =
-    parsedScope.filters.searchType === "STATES"
-      ? (parsedScope.filters.searchId ?? "")
-      : "";
+  const boundaryTarget = useMemo<{
+    scope: GeographicBoundaryScope;
+    id: string;
+  } | null>(() => {
+    const searchId = parsedScope.filters.searchId?.trim() ?? "";
+    if (!searchId) return null;
+
+    if (
+      parsedScope.filters.searchType === "STATES" ||
+      parsedScope.filters.searchType === "CITIES"
+    ) {
+      return {
+        scope: parsedScope.filters.searchType,
+        id: searchId,
+      };
+    }
+
+    return null;
+  }, [parsedScope.filters.searchId, parsedScope.filters.searchType]);
 
   const mapContainer = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Map | null>(null);
   const mapPoints = useAccidentMapPoints(parsedScope.filters);
-  const { data: stateBoundary } = useStateBoundary(
-    selectedStateId,
-    Boolean(selectedStateId),
+  const { data: selectedBoundary } = useGeographicBoundary(
+    boundaryTarget?.scope ?? null,
+    boundaryTarget?.id ?? "",
+    Boolean(boundaryTarget),
   );
 
   const mapPointsRef = useRef(mapPoints);
-  const stateBoundaryRef = useRef(stateBoundary);
+  const selectedBoundaryRef = useRef(selectedBoundary);
 
   useEffect(() => {
     if (!mapContainer.current) return;
@@ -101,7 +118,7 @@ export function MapView() {
 
       map.addSource("selected-boundary", {
         type: "geojson",
-        data: toBoundaryFeatureCollection(stateBoundaryRef.current),
+        data: toBoundaryFeatureCollection(selectedBoundaryRef.current),
       });
 
       map.addLayer({
@@ -293,17 +310,17 @@ export function MapView() {
   }, [mapPoints]);
 
   useEffect(() => {
-    stateBoundaryRef.current = stateBoundary;
+    selectedBoundaryRef.current = selectedBoundary;
     const map = mapRef.current;
     if (!map) return;
 
     const source = map.getSource("selected-boundary") as
       | GeoJSONSource
       | undefined;
-    source?.setData(toBoundaryFeatureCollection(stateBoundary));
+    source?.setData(toBoundaryFeatureCollection(selectedBoundary));
 
-    if (stateBoundary?.bounds) {
-      const { west, south, east, north } = stateBoundary.bounds;
+    if (selectedBoundary?.bounds) {
+      const { west, south, east, north } = selectedBoundary.bounds;
       map.fitBounds(
         [
           [west, south],
@@ -312,10 +329,10 @@ export function MapView() {
         { padding: 48, duration: 600 },
       );
     }
-  }, [stateBoundary]);
+  }, [selectedBoundary]);
 
   useEffect(() => {
-    if (!stateBoundary?.feature) return;
+    if (!selectedBoundary?.feature) return;
 
     let frameId = 0;
     const startTime = performance.now();
@@ -335,7 +352,7 @@ export function MapView() {
     return () => {
       cancelAnimationFrame(frameId);
     };
-  }, [stateBoundary]);
+  }, [selectedBoundary]);
 
   return (
     <div

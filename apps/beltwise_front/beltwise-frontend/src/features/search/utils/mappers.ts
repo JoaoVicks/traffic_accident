@@ -23,9 +23,13 @@ export function mapSearchResultsToCatalog(
   return {
     states: dto.states.map((state) => ({
       id: state.id,
-      label: state.stateName,
+      label: state.stateCode
+        ? `${state.stateName}, ${state.stateCode.toUpperCase()}`
+        : state.stateName,
+      stateName: state.stateName,
+      stateCode: state.stateCode || undefined,
       accidentCount: formatAccidentCount(state.accidentCount),
-      keywords: [state.stateName],
+      keywords: [state.stateName, state.stateCode].filter(Boolean),
     })),
     municipalities: dto.cities.map((city) => ({
       id: city.id,

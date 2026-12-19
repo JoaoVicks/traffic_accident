@@ -11,6 +11,8 @@ export type RoadCitiesStatus = 'idle' | 'loading' | 'loaded' | 'error';
 export interface SearchStateOption {
   id: string;
   label: string;
+  stateName?: string;
+  stateCode?: string;
   accidentCount: string;
   keywords: readonly string[];
 }
